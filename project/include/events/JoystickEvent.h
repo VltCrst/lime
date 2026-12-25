@@ -1,0 +1,35 @@
+#pragma once
+
+#include <system/CFFI.h>
+
+namespace lime
+{
+
+	enum JoystickEventType
+	{
+		JOYSTICK_AXIS_MOVE = 0,
+		JOYSTICK_HAT_MOVE = 1,
+		JOYSTICK_BUTTON_DOWN = 3,
+		JOYSTICK_BUTTON_UP = 4,
+		JOYSTICK_CONNECT = 5,
+		JOYSTICK_DISCONNECT = 6
+	};
+
+	struct JoystickEvent
+	{
+		int id;
+		int index;
+		JoystickEventType type;
+		int eventValue;
+		double x;
+		double y;
+
+		static AutoGCRoot *callback;
+		static AutoGCRoot *eventObject;
+
+		JoystickEvent();
+
+		static void Dispatch(JoystickEvent *event);
+	};
+
+} // namespace lime

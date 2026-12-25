@@ -1,0 +1,49 @@
+name: Miscellaneous CI
+on:
+  workflow_dispatch:
+  workflow_call:
+
+jobs:
+  miscellaneous:
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - name: Setup Haxe
+        uses: krdlab/setup-haxe@v2
+        with:
+          haxe-version: 4.3.7
+
+      - name: Set HAXEPATH
+        run: echo "HAXEPATH=$HAXE_STD_PATH/.." >> $GITHUB_ENV
+
+      - name: Install Haxe dependencies
+        run: |
+          haxelib git hxcpp https://github.com/FunkinCrew/hxcpp --quiet
+          haxelib install format --quiet
+          haxelib install hxp --quiet
+
+      - name: Configure Lime
+        run: haxelib dev lime ${{ github.workspace }}
+
+      - name: Update SDL_image's submodules
+        run: |
+          cd ./project/lib/sdl_image
+          git submodule update --init --recursive --force
+
+      - name: Rebuild Miscellaneous
+        run: |
+          haxelib run lime rebuild hxcpp
+          haxelib run lime rebuild tools
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: Miscellaneous
+          path: |
+            tools/tools.n
+            run.n
+          if-no-files-found: error
