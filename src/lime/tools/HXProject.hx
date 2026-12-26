@@ -929,8 +929,10 @@ class HXProject extends Script
 
 	public function pushResource(path:String, ?renameTo:String, ?library:String, ?isEmbed:Bool = false, ?deliveryPackName:String):Void
 	{
-		if (path == "") return;
-		if (library == null) library = "default";
+		if (path == "")
+			return;
+		if (library == null)
+			library = "default";
 
 		var asset = new Asset(path, renameTo, null, isEmbed, true);
 		asset.library = library;
@@ -945,7 +947,8 @@ class HXProject extends Script
 
 	public function pushLibrary(libName:String, ?isEmbed:Bool = false, ?preload:Bool = false):Void
 	{
-		if (libName == "") return;
+		if (libName == "")
+			return;
 
 		final sourcePath = "";
 		if (libraries != null)
@@ -954,15 +957,21 @@ class HXProject extends Script
 		}
 	}
 
-	public function pushResourcePath(path:String, ?renameTo:String, library:String, ?include:Array<String>, ?exclude:Array<String>, ?isEmbed:Bool = false, ?deliveryPackName:String):Void
+	public function pushResourcePath(path:String, ?renameTo:String, library:String, ?include:Array<String>, ?exclude:Array<String>, ?isEmbed:Bool = false,
+			?deliveryPackName:String):Void
 	{
-		if (path == "") return;
-		if (renameTo == null) renameTo = path;
-		if (include == null) include = [];
-		if (exclude == null) exclude = [];
+		if (path == "")
+			return;
+		if (renameTo == null)
+			renameTo = path;
+		if (include == null)
+			include = [];
+		if (exclude == null)
+			exclude = [];
 
 		var childPath = renameTo;
-		if (childPath != "") childPath += '/';
+		if (childPath != "")
+			childPath += '/';
 
 		if (!FileSystem.exists(path))
 		{
@@ -994,13 +1003,15 @@ class HXProject extends Script
 
 	public function removeResource(path:String, ?library:String):Void
 	{
-		if (path == "") return;
+		if (path == "")
+			return;
 
 		for (asset in assets)
 		{
 			if (asset.sourcePath == path)
 			{
-				if (library != null && asset.library != library) continue;
+				if (library != null && asset.library != library)
+					continue;
 
 				assets.remove(asset);
 				break;
@@ -1010,8 +1021,10 @@ class HXProject extends Script
 
 	public function removeResourcePath(path:String, ?library:String, ?exclude:Array<String>):Void
 	{
-		if (path == "") return;
-		if (exclude == null) exclude = [];
+		if (path == "")
+			return;
+		if (exclude == null)
+			exclude = [];
 
 		if (!FileSystem.exists(path))
 		{
@@ -1048,7 +1061,8 @@ class HXProject extends Script
 
 	public function removeExportedBaseResources():Void
 	{
-		if (!isBuild()) return;
+		if (!isBuild())
+			return;
 
 		var exportPath:String = "";
 		if (app.path != null)
@@ -1101,7 +1115,8 @@ class HXProject extends Script
 
 	public function removeDirectoryRecursive(path:String):Void
 	{
-		if (!FileSystem.exists(path)) return;
+		if (!FileSystem.exists(path))
+			return;
 		for (file in FileSystem.readDirectory(path))
 		{
 			var absPath:String = Path.join([path, file]);
@@ -1115,9 +1130,12 @@ class HXProject extends Script
 			}
 		}
 
-		try {
+		try
+		{
 			FileSystem.deleteDirectory(path);
-		} catch(e) {
+		}
+		catch (e)
+		{
 			errorMsg('A file/folder in the export folder is currently open. Close it and try building again.');
 		}
 	}
