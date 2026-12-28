@@ -773,7 +773,7 @@ class HXProject extends Script
 	{
 		if (useDefaultPrintLine)
 			Sys.stderr().write(haxe.io.Bytes.ofString('[ERROR] ' + value));
-
+		
 		Sys.exit(1);
 	}
 

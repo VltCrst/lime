@@ -16,6 +16,10 @@
 #define MA_IMPLEMENTATION
 #include <miniaudio.h>
 
+// Bridge and Reverb nodes
+#include <extras/nodes/bridge/miniaudio_bridge_node.c>
+#include <extras/nodes/reverb/miniaudio_reverb_node.c>
+
 // Opus and Vorbis decoders
 #include <extras/decoders/libopus/miniaudio_libopus.c>
 #include <extras/decoders/libvorbis/miniaudio_libvorbis.c>
@@ -1477,6 +1481,66 @@ namespace lime
 		}
 	}
 
+	void lime_ma_reverb_node_set_room_size(value pReverbNode, double value)
+	{
+		ma_reverb_node_set_room_size((ma_reverb_node *)val_data(pReverbNode), value);
+	}
+
+	double lime_ma_reverb_node_get_room_size(value pReverbNode)
+	{
+		return ma_reverb_node_get_room_size((ma_reverb_node *)val_data(pReverbNode));
+	}
+
+	void lime_ma_reverb_node_set_damping(value pReverbNode, double value)
+	{
+		ma_reverb_node_set_damping((ma_reverb_node *)val_data(pReverbNode), value);
+	}
+
+	double lime_ma_reverb_node_get_damping(value pReverbNode)
+	{
+		return ma_reverb_node_get_damping((ma_reverb_node *)val_data(pReverbNode));
+	}
+
+	void lime_ma_reverb_node_set_width(value pReverbNode, double value)
+	{
+		ma_reverb_node_set_width((ma_reverb_node *)val_data(pReverbNode), value);
+	}
+
+	double lime_ma_reverb_node_get_width(value pReverbNode)
+	{
+		return ma_reverb_node_get_width((ma_reverb_node *)val_data(pReverbNode));
+	}
+
+	void lime_ma_reverb_node_set_wet(value pReverbNode, double value)
+	{
+		ma_reverb_node_set_wet((ma_reverb_node *)val_data(pReverbNode), value);
+	}
+
+	double lime_ma_reverb_node_get_wet(value pReverbNode)
+	{
+		return ma_reverb_node_get_wet((ma_reverb_node *)val_data(pReverbNode));
+	}
+
+	void lime_ma_reverb_node_set_dry(value pReverbNode, double value)
+	{
+		ma_reverb_node_set_dry((ma_reverb_node *)val_data(pReverbNode), value);
+	}
+
+	double lime_ma_reverb_node_get_dry(value pReverbNode)
+	{
+		return ma_reverb_node_get_dry((ma_reverb_node *)val_data(pReverbNode));
+	}
+
+	void lime_ma_reverb_node_set_mode(value pReverbNode, double value)
+	{
+		ma_reverb_node_set_mode((ma_reverb_node *)val_data(pReverbNode), value);
+	}
+
+	double lime_ma_reverb_node_get_mode(value pReverbNode)
+	{
+		return ma_reverb_node_get_mode((ma_reverb_node *)val_data(pReverbNode));
+	}
+
 	void gc_ma_vocoder_node(value handle)
 	{
 		ma_vocoder_node *vocoderNode = (ma_vocoder_node *)val_data(handle);
@@ -1779,6 +1843,65 @@ namespace lime
 	void lime_ma_engine_listener_set_cone(value pEngine, int listenerIndex, double innerAngleInRadians, double outerAngleInRadians, double outerGain)
 	{
 		ma_engine_listener_set_cone((ma_engine *)val_data(pEngine), listenerIndex, innerAngleInRadians, outerAngleInRadians, outerGain);
+	}
+
+	void gc_ma_bridge_node(value handle)
+	{
+		ma_bridge_node *bridgeNode = (ma_bridge_node *)val_data(handle);
+
+		if (bridgeNode)
+		{
+			ma_bridge_node_uninit(bridgeNode, NULL);
+
+			delete bridgeNode;
+		}
+	}
+
+	value lime_ma_bridge_node_init(value pNodeGraph, value pConfig)
+	{
+		ma_bridge_node_config bridgeNodeConfig;
+
+		bridgeNodeConfig.nodeConfig = ma_node_config_init();
+		bridgeNodeConfig.channels = val_int(val_field(pConfig, val_id("channels")));
+		bridgeNodeConfig.sampleRate = val_int(val_field(pConfig, val_id("sampleRate")));
+		bridgeNodeConfig.sizeInFrames = val_int(val_field(pConfig, val_id("sizeInFrames")));
+		bridgeNodeConfig.prefillFrames = val_int(val_field(pConfig, val_id("prefillFrames")));
+		bridgeNodeConfig.bypassOnUnderrun = val_bool(val_field(pConfig, val_id("bypassOnUnderrun")));
+
+		ma_bridge_node *bridgeNode = new ma_bridge_node();
+
+		if (ma_bridge_node_init((ma_node_graph *)val_data(pNodeGraph), &bridgeNodeConfig, NULL, bridgeNode) != MA_SUCCESS)
+		{
+			delete bridgeNode;
+
+			return alloc_null();
+		}
+
+		return CFFIPointer(bridgeNode, gc_ma_bridge_node);
+	}
+
+	void lime_ma_bridge_node_uninit(value pBridgeNode)
+	{
+		ma_bridge_node *bridgeNode = (ma_bridge_node *)val_data(pBridgeNode);
+
+		if (bridgeNode)
+		{
+			ma_bridge_node_uninit(bridgeNode, NULL);
+
+			free_abstract(pBridgeNode);
+
+			delete bridgeNode;
+		}
+	}
+
+	value lime_ma_bridge_node_get_input_ring_buffer(value pBridgeNode)
+	{
+		return CFFIPointer(ma_bridge_node_get_input_ring_buffer((ma_bridge_node *)val_data(pBridgeNode)), NULL);
+	}
+
+	value lime_ma_bridge_node_get_output_ring_buffer(value pBridgeNode)
+	{
+		return CFFIPointer(ma_bridge_node_get_output_ring_buffer((ma_bridge_node *)val_data(pBridgeNode)), NULL);
 	}
 
 	value lime_ma_engine_listener_get_cone(value pEngine, int listenerIndex)
@@ -2671,10 +2794,26 @@ namespace lime
 	DEFINE_PRIME1v(lime_ma_delay_node_uninit);
 	DEFINE_PRIME2v(lime_ma_delay_node_set_decay);
 	DEFINE_PRIME1(lime_ma_delay_node_get_decay);
+	DEFINE_PRIME2(lime_ma_bridge_node_init);
+	DEFINE_PRIME1v(lime_ma_bridge_node_uninit);
+	DEFINE_PRIME1(lime_ma_bridge_node_get_input_ring_buffer);
+	DEFINE_PRIME1(lime_ma_bridge_node_get_output_ring_buffer);
 	DEFINE_PRIME2(lime_ma_ltrim_node_init);
 	DEFINE_PRIME1v(lime_ma_ltrim_node_uninit);
 	DEFINE_PRIME2(lime_ma_reverb_node_init);
 	DEFINE_PRIME1v(lime_ma_reverb_node_uninit);
+	DEFINE_PRIME2v(lime_ma_reverb_node_set_room_size);
+	DEFINE_PRIME1(lime_ma_reverb_node_get_room_size);
+	DEFINE_PRIME2v(lime_ma_reverb_node_set_damping);
+	DEFINE_PRIME1(lime_ma_reverb_node_get_damping);
+	DEFINE_PRIME2v(lime_ma_reverb_node_set_width);
+	DEFINE_PRIME1(lime_ma_reverb_node_get_width);
+	DEFINE_PRIME2v(lime_ma_reverb_node_set_wet);
+	DEFINE_PRIME1(lime_ma_reverb_node_get_wet);
+	DEFINE_PRIME2v(lime_ma_reverb_node_set_dry);
+	DEFINE_PRIME1(lime_ma_reverb_node_get_dry);
+	DEFINE_PRIME2v(lime_ma_reverb_node_set_mode);
+	DEFINE_PRIME1(lime_ma_reverb_node_get_mode);
 	DEFINE_PRIME2(lime_ma_vocoder_node_init);
 	DEFINE_PRIME1v(lime_ma_vocoder_node_uninit);
 	DEFINE_PRIME1(lime_ma_engine_init);

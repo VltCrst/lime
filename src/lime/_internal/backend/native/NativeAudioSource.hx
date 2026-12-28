@@ -1,9 +1,11 @@
 package lime._internal.backend.native;
 
+import lime.media.miniaudio.MANode;
 #if cpp
 import cpp.Pointer;
 #end
 
+import lime.media.AudioFilter;
 import lime.media.AudioManager;
 import lime.media.AudioSource;
 import lime.media.miniaudio.MAAudioBuffer;
@@ -15,6 +17,7 @@ import lime.media.miniaudio.MASoundConfig;
 @:access(lime.media.AudioBuffer)
 class NativeAudioSource
 {
+	private var filters:Array<AudioFilter> = [];
 	private var preRingBuffers:Array<MAAudioRingBuffer> = [];
 	private var postRingBuffers:Array<MAAudioRingBuffer> = [];
 	private var buffer:MAAudioBuffer;
@@ -36,6 +39,15 @@ class NativeAudioSource
 
 			parent.buffer.__audioSources.remove(parent);
 		}
+
+		for (filter in filters)
+		{
+			final o = filter.outputNode;
+			if (o != null)
+				o.detach_output_bus(0);
+		}
+
+		filters = [];
 
 		if (buffer != null)
 		{
@@ -111,6 +123,9 @@ class NativeAudioSource
 					handle.add_tap(ringBuffer, true);
 				}
 
+				if (filters.length > 0)
+					rebuildFilterChain();
+
 				parent.buffer.__audioSources.push(parent);
 			}
 		}
@@ -139,6 +154,38 @@ class NativeAudioSource
 			handle.stop();
 
 			handle.seek_to_pcm_frame(0);
+		}
+	}
+
+	public function addFilter(filter:AudioFilter):Bool
+	{
+		if (filter == null)
+			return false;
+
+		if (!filters.contains(filter))
+		{
+			filters.push(filter);
+
+			if (!rebuildFilterChain())
+			{
+				filters.remove(filter);
+				rebuildFilterChain();
+
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	public function removeFilter(filter:AudioFilter):Void
+	{
+		if (filter != null && !filters.contains(filter))
+		{
+			rebuildFilterChain();
+
+			final o = filter.outputNode;
+			if (o != null) o.detach_output_bus(0);
 		}
 	}
 
@@ -191,6 +238,50 @@ class NativeAudioSource
 	}
 
 	// Event Handlers
+	
+	private function rebuildFilterChain():Bool
+	{
+		if (handle != null)
+		{
+			final e = AudioManager.engine.get_endpoint();
+			if (e == null) return false;
+
+			final a:Array<AudioFilter> = [];
+
+			for (filter in filters)
+			{
+				if (filter != null && filter.inputNode != null && filter.outputNode != null && !a.contains(filter))
+					a.push(filter);
+			}
+
+			final srcs:Array<MANode> = [handle];
+			final trgs:Array<MANode> = [];
+
+			for (f in a)
+			{
+				srcs.push(f.outputNode);
+				trgs.push(f.inputNode);
+			}
+
+			trgs.push(e);
+
+			for (src in srcs)
+				src.detach_output_bus(0);
+
+			for (i in 0...srcs.length)
+			{
+				if (srcs[i].attach_output_bus(0, trgs[i], 0) != SUCCESS)
+				{
+					for (j in 0...i)
+						srcs[i].detach_output_bus(0);
+
+					return false;
+				}
+			}
+		}
+		
+		return true;
+	}
 
 	private function sound_atEnd():Void
 	{
